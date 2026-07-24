@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GridWalk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12171B">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --paper:#EFF2F1; --card:#FFFFFF; --ink:#12171B; --steel:#5D6B75;
+    --rule:#CBD3D6; --signal:#FFC400; --live:#D93A2B; --earth:#12795B; --blue:#2E5FA3;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+  .wrap{max-width:820px;margin:0 auto;padding:0 14px 120px}
+  .stripe{display:flex;height:5px}
+  .stripe i{flex:1}
+  .stripe i:nth-child(1){background:var(--live)}
+  .stripe i:nth-child(2){background:var(--signal)}
+  .stripe i:nth-child(3){background:var(--blue)}
+  .stripe i:nth-child(4){background:var(--earth)}
+  header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:30}
+  .head-in{max-width:820px;margin:0 auto;padding:10px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:15px}
+  .brand span{color:var(--signal)}
+  .sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8DA0AA}
+  .pill{margin-left:auto;font-family:var(--mono);font-size:11px;color:#12171B;background:var(--signal);padding:3px 8px;border-radius:2px;font-weight:700}
+  nav{display:flex;background:var(--ink);max-width:820px;margin:0 auto;padding:0 8px 8px;gap:6px;overflow-x:auto}
+  nav button{flex:1;min-width:70px;background:transparent;border:1px solid #333F48;color:#A9B8C0;font-size:11px;
+    font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:9px 6px;border-radius:2px;cursor:pointer;white-space:nowrap;font-family:var(--sans)}
+  nav button[aria-selected="true"]{background:var(--signal);border-color:var(--signal);color:#12171B}
+  nav button b{display:block;font-family:var(--mono);font-size:13px;letter-spacing:0}
+  h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);margin:20px 0 8px;font-weight:800}
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:14px;margin-bottom:12px}
+  label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin:0 0 4px}
+  label em{font-style:normal;font-family:var(--mono);text-transform:none;letter-spacing:0;color:#9AA7AE;font-weight:400;font-size:10px}
+  input,select{width:100%;font-family:var(--sans);font-size:16px;padding:11px;border:1px solid var(--rule);border-radius:2px;background:#fff;color:var(--ink)}
+  input[readonly]{background:#F4F6F6;color:var(--steel);font-family:var(--mono)}
+  input:focus,select:focus,button:focus-visible{outline:3px solid var(--signal);outline-offset:1px}
+  .field{margin-bottom:12px}
+  .req label::after{content:" *";color:var(--live)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:540px){.grid2{grid-template-columns:1fr}}
+  .fix{background:var(--ink);color:#E8EEF0;border-radius:3px;padding:12px}
+  .fix .row{display:flex;gap:18px;font-family:var(--mono);font-size:17px}
+  .fix .k{font-family:var(--sans);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8DA0AA;display:block;font-weight:700}
+  .fix .sm{border-top:1px solid #2C363E;margin-top:10px;padding-top:8px;font-size:12px;color:#9FB0BA;font-family:var(--mono)}
+  .acc{display:inline-block;font-family:var(--mono);font-size:12px;padding:4px 9px;border-radius:2px;margin-top:10px;font-weight:700}
+  .acc.good{background:var(--earth);color:#fff}
+  .acc.ok{background:var(--signal);color:#12171B}
+  .acc.bad{background:var(--live);color:#fff}
+  .acc.none{background:#333F48;color:#9FB0BA}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--rule);background:#fff;border-radius:2px;padding:10px 13px;font-size:12px;font-weight:700;
+    letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border-left:5px solid var(--c,var(--steel));color:var(--ink)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  button.act{width:100%;padding:15px;border:0;border-radius:2px;background:var(--ink);color:#fff;font-weight:800;
+    letter-spacing:.1em;text-transform:uppercase;font-size:13px;cursor:pointer;font-family:var(--sans)}
+  button.act.go{background:var(--signal);color:#12171B}
+  button.act.ghost{background:#fff;color:var(--ink);border:1px solid var(--rule)}
+  button.act.danger{background:#fff;color:var(--live);border:1px solid var(--live)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .savebar{position:fixed;left:0;right:0;bottom:0;background:rgba(239,242,241,.97);border-top:1px solid var(--rule);padding:10px 14px;z-index:25}
+  .savebar .in{max-width:820px;margin:0 auto}
+  .rec{background:#fff;border:1px solid var(--rule);border-left:5px solid var(--c,var(--steel));border-radius:3px;padding:10px 12px;margin-bottom:8px}
+  .rec .id{font-family:var(--mono);font-weight:700;font-size:15px}
+  .rec .meta{font-family:var(--mono);font-size:11px;color:var(--steel);margin-top:3px;word-break:break-all}
+  .rec .tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--steel);font-weight:800}
+  .rec .tools{display:flex;gap:6px;margin-top:8px}
+  .rec .tools button{background:#fff;border:1px solid var(--rule);border-radius:2px;padding:7px 11px;font-size:11px;
+    font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--ink)}
+  .note{font-size:13px;color:var(--steel)}
+  .flag{border-radius:2px;padding:10px 12px;font-size:13px;margin-bottom:8px;background:#fff;border:1px solid var(--rule);border-left:4px solid var(--live)}
+  .flag.warnlvl{border-left-color:var(--signal)}
+  .flag .ref{display:block;margin-top:4px;font-size:11px;color:var(--steel)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--steel)}
+  tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+  tr.grp td{background:#F4F6F6;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+  td.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+  .cnt{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--rule)}
+  .cnt b{font-family:var(--mono);font-size:16px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:#fff;padding:11px 16px;
+    border-radius:2px;font-size:13px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:88%;text-align:center}
+  .toast.on{opacity:1}
+  #gate{position:fixed;inset:0;background:var(--paper);z-index:60;overflow:auto;padding:0 14px 40px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= sign in ================= -->
+<div id="gate">
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+  <div style="max-width:520px;margin:0 auto">
+    <h2 style="margin-top:26px">Surveyor identification</h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">Filled once on this phone. It travels with every point you record, so the supervisor knows who collected what.</p>
+      <div class="field req"><label for="g_code">Surveyor code <em>SURV-01 to SURV-08</em></label>
+        <select id="g_code"><option value=""></option></select></div>
+      <div class="field req"><label for="g_name">Full name</label><input id="g_name"></div>
+      <div class="field"><label for="g_tel">Phone</label><input id="g_tel" inputmode="numeric"></div>
+      <button class="act go" id="g_ok">Start</button>
+    </div>
+  </div>
+</div>
+
+<div class="stripe"><i></i><i></i><i></i><i></i></div>
+<header>
+  <div class="head-in">
+    <div>
+      <div class="brand">Grid<span>Walk</span></div>
+      <div class="sub" id="zonelbl">no transformer set</div>
+    </div>
+    <div class="pill" id="agentpill">SURV</div>
+  </div>
+  <div style="max-width:820px;margin:0 auto;padding:0 14px 8px;font-family:var(--mono);font-size:11px;color:#9FB0BA" id="progress"></div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="capture">Capture</button>
+    <button role="tab" aria-selected="false" data-tab="list">List<b id="n_all">0</b></button>
+    <button role="tab" aria-selected="false" data-tab="distance">Distances<b id="n_km">0</b></button>
+    <button role="tab" aria-selected="false" data-tab="summary">Summary</button>
+    <button role="tab" aria-selected="false" data-tab="send">Send</button>
+    <button role="tab" aria-selected="false" data-tab="guide">Guide</button>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <!-- CAPTURE -->
+  <div id="storagewarn" style="display:none;background:var(--live);color:#fff;padding:12px 14px;font-size:13px">
+    <b>This phone is not saving to disk.</b> Your points are held in memory only and will be lost if the app closes.
+    Go to the Send tab and create your file now, then tell the supervisor. Freeing phone storage or reinstalling the app usually fixes it.
+  </div>
+  <section id="tab-capture">
+    <h2>Transformer zone</h2>
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label for="c_trf">TRF_Name</label><input id="c_trf" placeholder="BASE"></div>
+        <div class="field"><label for="c_drop">Drop allowance m <em>added to horizontal</em></label><input id="c_drop" inputmode="decimal" value="6"></div>
+      </div>
+      <p class="note" style="margin:6px 0 10px">Administrative location. Typed once for the zone, carried into every point.</p>
+      <div class="grid2">
+        <div class="field"><label for="c_district">District</label><input id="c_district"></div>
+        <div class="field"><label for="c_sector">Sector</label><input id="c_sector"></div>
+        <div class="field"><label for="c_cell">Cell</label><input id="c_cell"></div>
+        <div class="field"><label for="c_village">Village</label><input id="c_village"></div>
+      </div>
+    </div>
+
+    <h2>Position</h2>
+    <div class="card">
+      <div class="fix">
+        <div class="row">
+          <div><span class="k">X</span><span id="f_x">&mdash;</span></div>
+          <div><span class="k">Y</span><span id="f_y">&mdash;</span></div>
+        </div>
+        <div class="sm" id="f_ll">no position</div>
+        <span class="acc none" id="f_acc">GPS off</span>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="act go" id="btn_gps">Start GPS</button>
+        <button class="act ghost" id="btn_manual">Type X / Y</button>
+      </div>
+      <div id="gpsdiag" class="note" style="margin-top:10px"></div>
+      <div id="manualbox" style="display:none;margin-top:10px">
+        <p class="note" style="margin-top:0">Type either pair. The other one is worked out for you.</p>
+        <div class="grid2">
+          <div class="field"><label for="m_x">X <em>REG grid</em></label><input id="m_x" inputmode="decimal" placeholder="491968.03"></div>
+          <div class="field"><label for="m_y">Y <em>REG grid</em></label><input id="m_y" inputmode="decimal" placeholder="4798227.80"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="m_lat">Latitude <em>decimal degrees</em></label><input id="m_lat" inputmode="decimal" placeholder="-1.824941"></div>
+          <div class="field"><label for="m_lon">Longitude <em>decimal degrees</em></label><input id="m_lon" inputmode="decimal" placeholder="29.927804"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2>Map <span id="maplbl" class="note" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
+    <div class="card" style="padding:8px">
+      <svg id="minimap" viewBox="0 0 320 220" style="width:100%;height:auto;display:block;background:#F4F6F6;border-radius:2px" aria-label="Collected points"></svg>
+      <div class="note" style="margin:8px 2px 0;display:flex;gap:14px;flex-wrap:wrap">
+        <span><b style="color:var(--steel)">\u25CF</b> pole</span>
+        <span><b style="color:var(--earth)">\u25CF</b> customer</span>
+        <span><b style="color:var(--live)">\u25CF</b> transformer</span>
+        <span><b style="color:var(--signal)">\u25CF</b> you now</span>
+      </div>
+    </div>
+
+    <h2>Point type</h2>
+    <div class="card"><div class="chips" id="chips"></div></div>
+
+    <h2 id="formhead">Attributes</h2>
+    <div class="card">
+      <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin-bottom:10px">
+        <input type="checkbox" id="repeatchk" checked style="width:22px;height:22px;flex:0 0 auto">
+        Repeat the same values as the last point of this type
+      </label>
+      <div id="carryhint" class="note" style="margin-bottom:10px"></div>
+      <div id="liveflags"></div>
+      <div id="form"></div>
+    </div>
+
+    <h2>Utility Network <span id="unlayer" style="color:var(--ink)"></span></h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">Fields used by REG Field Maps. Grey boxes fill themselves from what you typed above.</p>
+      <div id="unform"></div>
+    </div>
+  </section>
+
+  <!-- LIST -->
+  <section id="tab-list" hidden>
+    <h2>Points collected</h2>
+    <div class="card">
+      <div class="field"><label for="r_filter">Sheet</label><select id="r_filter"></select></div>
+      <div class="field"><label for="r_search">Search</label><input id="r_search" placeholder="Pole, house, meter, name"></div>
+    </div>
+    <div id="reclist"></div>
+  </section>
+
+  <!-- CHECKS -->
+  <section id="tab-distance" hidden>
+    <h2>Distances collected</h2>
+    <div class="card" id="distkpi"></div>
+    <h2>Line length by conductor</h2>
+    <div class="card" id="distcond"></div>
+    <h2>Service cable by size</h2>
+    <div class="card" id="distsvc"></div>
+    <p class="note">Line length is the sum of the spans between your poles, walked in order. Service cable is the sum of every customer drop. Both come from the GPS coordinates, so nothing is typed and nothing is left empty.</p>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="tab-summary" hidden>
+    <h2>Transformer surveying summary</h2>
+    <div class="card"><div id="summary"></div></div>
+    <p class="note">Counted from what you have collected so far. Service cable totals use the real length. This is the take-off, so you can check quantities before leaving the zone.</p>
+  </section>
+
+  <!-- SEND -->
+  <section id="tab-send" hidden>
+    <h2>What you have collected</h2>
+    <div class="card" id="counts"></div>
+    <h2>Send to the supervisor</h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">Tap the button, then share the file by WhatsApp, e-mail or USB. One file holds all of your work.</p>
+      <button class="act go" id="ex_json">Create my send file</button>
+      <p class="note" id="lastsend" style="margin-bottom:0"></p>
+    </div>
+    <h2>Utility Network export</h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">One file per Field Maps layer, with the REG Utility Network field names, ready for the GIS unit to load.</p>
+      <div id="unbtns"></div>
+    </div>
+    <h2>Spare copies</h2>
+    <div class="card">
+      <div id="csvbtns"></div>
+      <p class="note" style="margin-bottom:0">These CSVs carry the same columns as the Excel workbook. The supervisor does not need them, the send file is enough.</p>
+    </div>
+    <div class="card">
+      <p class="note" style="margin-top:0">Only after the supervisor confirms they have your file.</p>
+      <button class="act danger" id="ex_clear">Erase all my data</button>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section id="tab-guide" hidden>
+    <h2>Field reference</h2>
+    <div id="refbody"></div>
+  </section>
+</div>
+
+<div class="savebar" id="savebar"><div class="in"><div id="savestate" style="font-family:var(--mono);font-size:11px;font-weight:700;text-align:center;margin-bottom:6px;color:var(--earth)">\u2713 saved on phone</div><button class="act go" id="btn_save">Save point</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== domains from the workbook ================== */
+var ASSEMBLY=['ABC Suspension Assembly (0\u00B0 - 30\u00B0)','ABC Strain Assembly (30\u00B0 - 60\u00B0)','ABC Strain Assembly (60\u00B0 - 90\u00B0)',
+  'T-Off Assembly from Intermediate','T-Off Assembly from Strain','Cross Intermediate-Intermediate Assembly',
+  'Cross Intermediate-Strain Assembly','Cross strain-Strain Assembly','ABC Terminal Assembly'];
+var POLE_CLASS=['S100','S140','S190','S225','S255'];
+var REG_CLASS=['S100','S140','S190','S225'];
+var STRUCTURE=['Single Wooden','Single Concrete','Single Steel','HP Wooden','HP Concrete','HP Steel'];
+var HEIGHT=['6.5m','9m','10m','12m'];
+var CONDUCTOR=['1x25+54.6mm2','1x35+54.6mm2','3x25+54.6mm2','3x35+54.6mm2','3x50+54.6mm2','3x70+54.6mm2','3x95+54.6mm2','3x120+54.6mm2'];
+var SPAN_MAX={'1x25+54.6mm2':55,'1x35+54.6mm2':55,'3x25+54.6mm2':50,'3x35+54.6mm2':50,'3x50+54.6mm2':47,
+  '3x70+54.6mm2':44,'3x95+54.6mm2':45,'3x120+54.6mm2':45};
+var SERVICE_CABLE=['2x4 mm2 Cu','2x6 mm2 Cu','2x10 mm2 Cu','4x10 mm2 Cu','10 mm2 Al','16 mm2 Al'];
+var CUST_TYPE=['RESIDENTIAL','COMMERCIAL','SCHOOL','HEALTH CENTRE','COOPERATIVE','ADMINISTRATIVE OFFICE','BUSINESS CENTRE','SMALL INDUSTRY'];
+var YESNO=['0','1'];
+/* ---- REG Utility Network, as seen in ArcGIS Field Maps ---- */
+var UN_YN=['Yes','No'];
+var AG_POLE=['LV Pole','MV Pole','MV/LV Pole','Service Pole','Street Light Pole'];
+var AT_POLE=['Wooden','Concrete','Steel','Composite','Unknown'];
+var AG_LINE=['Low Voltage Overhead Conductor','Low Voltage Underground Cable'];
+var AG_DEV=['Distribution Transformer'];
+var POLE_STRUCT=['Single','H-Pole','Unknown'];
+var APPEND_TYPE=['Fiber','Earthing','Stay','Flying stay'];
+var COND_TYPE_UN=['ABC','Bare','Cable','Unknown'];
+var COND_INSUL=['XLPE','PVC','Bare','Unknown'];
+var COND_MAT=['Aluminium','Copper','Unknown'];
+var DAN={'S100':'100','S140':'140','S190':'190','S225':'225','S255':'255'};
+var RATED={'1x25+54.6mm2':'110','1x35+54.6mm2':'135','3x25+54.6mm2':'110','3x35+54.6mm2':'135',
+  '3x50+54.6mm2':'160','3x70+54.6mm2':'210','3x95+54.6mm2':'240','3x120+54.6mm2':'300'};
+
+var SCHEMA={
+  pole:{label:'Pole', sheet:'Pole List', color:'var(--steel)', id:'Pole_Numbe', fields:[
+    {k:'Pole_Numbe',t:'text',req:1},
+    {k:'TRF_Name',t:'text',ctx:'trf'},
+    {k:'From_Pole',t:'pole',def:'lastpole',hint:'previous pole, builds the span'},
+    {k:'Conductor',t:'sel',o:CONDUCTOR,hint:'conductor arriving at this pole'},
+    {k:'Span_Length_m',t:'calc',hint:'computed from coordinates'},
+    {k:'Structure',t:'sel',o:STRUCTURE},
+    {k:'Height_m',t:'sel',o:HEIGHT},
+    {k:'Wooden_Pol',t:'sel',o:POLE_CLASS,hint:'pole class'},
+    {k:'Assembly',t:'sel',o:ASSEMBLY},
+    {k:'STAY_ASSEM',t:'sel',o:YESNO,hint:'1 = stay fitted'},
+    {k:'Flaying_st',t:'sel',o:YESNO,hint:'1 = flying stay'},
+    {k:'Earthing',t:'sel',o:YESNO,hint:'1 = pole earthed'},
+    {k:'Photo',t:'photo'},
+    {k:'Asset group',t:'sel',o:AG_POLE,un:1},
+    {k:'Asset type',t:'sel',o:AT_POLE,un:1,hint:'from Structure'},
+    {k:'Pole Structure',t:'sel',o:POLE_STRUCT,un:1},
+    {k:'Height',t:'calc',un:1,hint:'from Height_m'},
+    {k:'Mechanical Strength (dAN)',t:'calc',un:1,hint:'from Wooden_Pol'},
+    {k:'Wooden Pole Size',t:'text',un:1},
+    {k:'Number of Circuit',t:'num',un:1},
+    {k:'Append Cable',t:'sel',o:UN_YN,un:1},
+    {k:'Appended Cable Type (If Yes)',t:'sel',o:APPEND_TYPE,un:1},
+    {k:'Insulator Type',t:'text',un:1,hint:'confirm list with REG GIS'},
+    {k:'Service Pole',t:'calc',un:1,hint:'yes if customers attached'},
+    {k:'Year Of Commissioning',t:'num',un:1},
+    {k:'Lifecycle Status',t:'text',un:1,hint:'coded value'},
+    {k:'Construction Status',t:'text',un:1,hint:'coded value'},
+    {k:'Supported subnetwork name',t:'calc',un:1,hint:'from TRF_Name'}
+  ]},
+  cust:{label:'Customer', sheet:'Customer List', color:'var(--earth)', id:'HSE No.', fields:[
+    {k:'HSE No.',t:'text',req:1},
+    {k:'POLES',t:'pole',req:1,hint:'supply pole, fills pole X and Y'},
+    {k:'Horizontal distance of cable from pole to house',t:'num',hint:'leave blank to use GPS distance'},
+    {k:'Distance source',t:'calc',hint:'GPS or tape'},
+    {k:'REAL LENGTH OF SERVICE CABLE',t:'calc',hint:'horizontal + allowance'},
+    {k:'Service_Cable',t:'sel',o:SERVICE_CABLE},
+    {k:'District',t:'text',ctx:'district'},
+    {k:'Sector',t:'text',ctx:'sector'},
+    {k:'Cell',t:'text',ctx:'cell'},
+    {k:'Village',t:'text',ctx:'village'},
+    {k:'FIRST NAME',t:'text'},
+    {k:'Second Name',t:'text'},
+    {k:'TYPE OF CUSTOMMER',t:'sel',o:CUST_TYPE},
+    {k:'Meter Type',t:'sel',o:['SINGLE PHASE','THREE PHASE']},
+    {k:'Meter_number',t:'text'},
+    {k:'ID',t:'text',hint:'16 digits'},
+    {k:'UPI',t:'text',hint:'4/01/15/03/940'},
+    {k:'Phone_number',t:'text',hint:'9 digits'},
+    {k:'READYBOARD',t:'sel',o:YESNO},
+    {k:'Photo',t:'photo'},
+    {k:'Asset group',t:'text',un:1,hint:'confirm Electric Junction group with REG GIS'},
+    {k:'Asset type',t:'text',un:1},
+    {k:'Lifecycle Status',t:'text',un:1,hint:'coded value'},
+    {k:'Construction Status',t:'text',un:1,hint:'coded value'},
+    {k:'Supported subnetwork name',t:'calc',un:1,hint:'from TRF_Name'}
+  ]},
+  trf:{label:'Transformer', sheet:'Transformer', color:'var(--live)', id:'TRF_Name', fields:[
+    {k:'TRF_Name',t:'text',req:1,ctx:'trf'},
+    {k:'MV_Feeder',t:'text'},
+    {k:'Pole_Number',t:'text'},
+    {k:'Capacity_kVA',t:'sel',o:['10','15','25','50','75','100','160','200','250','315','400','630']},
+    {k:'Phases',t:'sel',o:['Single phase','Three phase']},
+    {k:'Support',t:'sel',o:['Single Wooden','Single Concrete','Single Steel','PH Wooden','PH Concrete','PH Steel','Ground Concrete','Cabin']},
+    {k:'Serial_No',t:'text'},
+    {k:'Primary_kV',t:'sel',o:['30','15']},
+    {k:'LV_CB_Amp',t:'num'},
+    {k:'MV_Fuse_A',t:'num'},
+    {k:'MV_Earth_Ohm',t:'num',hint:'5 ohm limit'},
+    {k:'LV_Earth_Ohm',t:'num',hint:'10 ohm limit'},
+    {k:'Manufacturer',t:'text'},
+    {k:'Year',t:'num'},
+    {k:'Notes',t:'text'},
+    {k:'Photo',t:'photo'},
+    {k:'Asset group',t:'sel',o:AG_DEV,un:1},
+    {k:'Asset type',t:'text',un:1},
+    {k:'Is subnetwork controller',t:'sel',o:UN_YN,un:1},
+    {k:'Subnetwork controller name',t:'calc',un:1,hint:'from TRF_Name'},
+    {k:'Is connected',t:'sel',o:UN_YN,un:1},
+    {k:'Lifecycle Status',t:'text',un:1,hint:'coded value'},
+    {k:'Construction Status',t:'text',un:1,hint:'coded value'},
+    {k:'Supported subnetwork name',t:'calc',un:1,hint:'from TRF_Name'}
+  ]}
+};
+var TRF_TABLE={'10':[50,1,1],'15':[80,1,1],'25':[125,1,1],'50':[80,2,4],'75':[125,2,4],'100':[160,3,5],'160':[250,4,8],
+  '200':[315,5,10],'250':[400,6,12],'315':[500,8,16],'400':[630,8,16],'630':[1000,13,26]};
+
+/* ================== state ================== */
+var records=[], ctx={trf:'',drop:'6',district:'',sector:'',cell:'',village:''}, agent={code:'',name:'',tel:''};
+var active='pole', fix=null, watchId=null, editingId=null, photoData=null, lastSend='';
+var repeatOn=true;
+var CARRY={
+  pole:['Structure','Height_m','Wooden_Pol','Assembly','Conductor','TRF_Name'],
+  cust:['Service_Cable','TYPE OF CUSTOMMER','Meter Type','District','Sector','Cell','Village'],
+  trf:[]
+};
+var lastVals={pole:{},cust:{},trf:{}};
+var KEY='wkasbuilt.v3';
+var BUILD='2026-07-23-b';
+function $(s){return document.querySelector(s);}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on');},2600);}
+function ofType(t){return records.filter(function(r){return r.type===t;});}
+function poles(){return ofType('pole');}
+function custs(){return ofType('cust');}
+function spans(){
+  /* A span is the segment between a pole and the pole it was strung from.
+     Nothing to record separately: the chain and the geometry give it. */
+  var out=[];
+  poles().forEach(function(p){
+    var from=p.props['From_Pole']; if(!from) return;
+    var a=poleByNo(from); if(!a) return;
+    out.push({Span_ID:from+'-'+p.props['Pole_Numbe'], From_Pole:from, To_Pole:p.props['Pole_Numbe'],
+      Conductor:p.props['Conductor']||'', Length_m:dist(a,p), pole:p});
+  });
+  return out;
+}
+function poleByNo(n){return poles().filter(function(p){return p.props['Pole_Numbe']===n;})[0];}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function num(v){var n=parseFloat(v);return isFinite(n)?n:null;}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function pad2(n){return String(n).padStart(2,'0');}
+function locDate(t){var d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function locTime(t){var d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());}
+
+/* ================== storage ==================
+   Records must survive app close, phone restart and no network.
+   Primary store is IndexedDB (large, keeps photos). localStorage mirrors it
+   for a fast read. Every save is verified: if it did not land, the surveyor
+   is warned loudly instead of losing work in silence. */
+var mem={};
+var idb=null;
+function idbOpen(){
+  return new Promise(function(res){
+    try{
+      if(!window.indexedDB){ res(null); return; }
+      var rq=indexedDB.open('wkdc',1);
+      rq.onupgradeneeded=function(){ rq.result.createObjectStore('kv'); };
+      rq.onsuccess=function(){ res(rq.result); };
+      rq.onerror=function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+}
+function idbSet(k,v){
+  return new Promise(function(res,rej){
+    if(!idb){ rej(); return; }
+    try{
+      var tx=idb.transaction('kv','readwrite');
+      tx.objectStore('kv').put(v,k);
+      tx.oncomplete=function(){ res(true); };
+      tx.onerror=function(){ rej(); };
+      tx.onabort=function(){ rej(); };
+    }catch(e){ rej(); }
+  });
+}
+function idbGet(k){
+  return new Promise(function(res){
+    if(!idb){ res(null); return; }
+    try{
+      var tx=idb.transaction('kv','readonly');
+      var rq=tx.objectStore('kv').get(k);
+      rq.onsuccess=function(){ res(rq.result==null?null:rq.result); };
+      rq.onerror=function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+}
+var lastSaveOk=true;
+function persist(){
+  var payload=JSON.stringify({records:records,ctx:ctx,agent:agent,lastSend:lastSend});
+  mem[KEY]=payload;
+  return idbSet(KEY,payload).then(function(){
+    lastSaveOk=true; try{ localStorage.setItem(KEY,payload); }catch(e){} saveBadge();
+  }).catch(function(){
+    var ok=false;
+    try{ localStorage.setItem(KEY,payload); ok=(localStorage.getItem(KEY)===payload); }catch(e){ ok=false; }
+    lastSaveOk=ok; saveBadge();
+    if(!ok) warnStorage();
+  });
+}
+function restore(){
+  return idbGet(KEY).then(function(v){
+    if(!v){ try{ v=localStorage.getItem(KEY); }catch(e){} }
+    if(!v){ v=mem[KEY]; }
+    if(!v) return;
+    try{ var d=JSON.parse(v);
+      if(d.records&&d.records.length!==undefined) records=d.records;
+      lastSend=d.lastSend||'';
+      for(var k in (d.ctx||{})) ctx[k]=d.ctx[k];
+      for(var a in (d.agent||{})) agent[a]=d.agent[a];
+    }catch(e){}
+  });
+}
+function warnStorage(){ var b=document.getElementById('storagewarn'); if(b) b.style.display='block'; }
+function saveBadge(){
+  var el=document.getElementById('savestate'); if(!el) return;
+  el.textContent = lastSaveOk ? '\u2713 saved on phone' : '\u26A0 NOT saved \u2014 send your file now';
+  el.style.color = lastSaveOk ? 'var(--earth)' : 'var(--live)';
+}
+
+/* ================== REG grid ================== */
+var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,LON0=30*Math.PI/180,FE=500000,FN=5000000;
+function toGrid(lat,lon){
+  var p=lat*Math.PI/180,l=lon*Math.PI/180;
+  var N=A/Math.sqrt(1-E2*Math.pow(Math.sin(p),2)),T=Math.pow(Math.tan(p),2),C=EP2*Math.pow(Math.cos(p),2),a=(l-LON0)*Math.cos(p);
+  var M=A*((1-E2/4-3*E2*E2/64-5*Math.pow(E2,3)/256)*p-(3*E2/8+3*E2*E2/32+45*Math.pow(E2,3)/1024)*Math.sin(2*p)
+    +(15*E2*E2/256+45*Math.pow(E2,3)/1024)*Math.sin(4*p)-(35*Math.pow(E2,3)/3072)*Math.sin(6*p));
+  return {x:FE+K0*N*(a+(1-T+C)*Math.pow(a,3)/6+(5-18*T+T*T+72*C-58*EP2)*Math.pow(a,5)/120),
+          y:FN+K0*(M+N*Math.tan(p)*(a*a/2+(5-T+9*C+4*C*C)*Math.pow(a,4)/24+(61-58*T+T*T+600*C-330*EP2)*Math.pow(a,6)/720))};
+}
+function toLatLon(x,y){
+  var M=(y-FN)/K0,mu=M/(A*(1-E2/4-3*E2*E2/64-5*Math.pow(E2,3)/256)),e1=(1-Math.sqrt(1-E2))/(1+Math.sqrt(1-E2));
+  var p1=mu+(3*e1/2-27*Math.pow(e1,3)/32)*Math.sin(2*mu)+(21*e1*e1/16-55*Math.pow(e1,4)/32)*Math.sin(4*mu)
+    +(151*Math.pow(e1,3)/96)*Math.sin(6*mu)+(1097*Math.pow(e1,4)/512)*Math.sin(8*mu);
+  var C1=EP2*Math.pow(Math.cos(p1),2),T1=Math.pow(Math.tan(p1),2),N1=A/Math.sqrt(1-E2*Math.pow(Math.sin(p1),2));
+  var R1=A*(1-E2)/Math.pow(1-E2*Math.pow(Math.sin(p1),2),1.5),D=(x-FE)/(N1*K0);
+  var lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*EP2)*Math.pow(D,4)/24
+    +(61+90*T1+298*C1+45*T1*T1-252*EP2-3*C1*C1)*Math.pow(D,6)/720);
+  var lon=LON0+(D-(1+2*T1+C1)*Math.pow(D,3)/6+(5-2*C1+28*T1-3*C1*C1+8*EP2+24*T1*T1)*Math.pow(D,5)/120)/Math.cos(p1);
+  return {lat:lat*180/Math.PI,lon:lon*180/Math.PI};
+}
+
+/* ================== sign in ================== */
+(function(){
+  var sel=$('#g_code');
+  for(var i=1;i<=8;i++){var c='SURV-'+String(i).padStart(2,'0');sel.innerHTML+='<option>'+c+'</option>';}
+})();
+$('#g_ok').onclick=function(){
+  var c=$('#g_code').value, n=$('#g_name').value.trim();
+  if(!c||!n){toast('Choose a code and type your name');return;}
+  agent={code:c,name:n,tel:$('#g_tel').value.trim()};
+  persist(); closeGate();
+};
+function closeGate(){ $('#gate').style.display='none'; $('#agentpill').textContent=agent.code; }
+
+/* ================== tabs ================== */
+Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){
+  b.onclick=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(x){x.setAttribute('aria-selected',x===b);});
+    ['capture','list','distance','summary','send','guide'].forEach(function(t){$('#tab-'+t).hidden=(t!==b.dataset.tab);});
+    $('#savebar').style.display=b.dataset.tab==='capture'?'block':'none';
+    var fn={list:renderRecords,distance:renderDistance,summary:renderSummary,send:renderSend,guide:renderRef}[b.dataset.tab];
+    if(fn) fn();
+    window.scrollTo(0,0);
+  };
+});
+function badges(){
+  $('#n_all').textContent=records.length;
+  var kmEl=$('#n_km'); if(kmEl) kmEl.textContent=(walkedKm()/1000).toFixed(1);
+  $('#zonelbl').textContent=[ctx.trf,ctx.village].filter(Boolean).join(' \u00B7 ')||'no transformer set';
+}
+
+/* ================== context ================== */
+Object.keys(ctx).forEach(function(k){var el=$('#c_'+k); if(el) el.oninput=el.onchange=function(){ctx[k]=el.value;persist();badges();};});
+
+/* ================== GPS ================== */
+function diag(msg){ $('#gpsdiag').innerHTML=msg; }
+function gpsReady(){
+  if(!window.isSecureContext){
+    diag('<b style="color:var(--live)">This page is not on https.</b> Chrome only gives the position to secure pages. '
+      +'Open the app from its https link, not from a downloaded file. Meanwhile you can type the coordinates.');
+    return false;
+  }
+  if(!navigator.geolocation){ diag('<b style="color:var(--live)">This browser has no geolocation.</b> Use Chrome.'); return false; }
+  diag('');
+  if(navigator.permissions&&navigator.permissions.query){
+    navigator.permissions.query({name:'geolocation'}).then(function(st){
+      if(st.state==='denied') diag('<b style="color:var(--live)">Location is blocked for this site.</b> '
+        +'Chrome menu, Settings, Site settings, Location, allow it, then reload.');
+    }).catch(function(){});
+  }
+  return true;
+}
+$('#btn_gps').onclick=function(){
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;$('#btn_gps').textContent='Start GPS';return;}
+  if(!gpsReady()){ $('#manualbox').style.display='block'; return; }
+  $('#btn_gps').textContent='Stop GPS'; $('#f_acc').className='acc none'; $('#f_acc').textContent='searching';
+  watchId=navigator.geolocation.watchPosition(function(p){
+    var g=toGrid(p.coords.latitude,p.coords.longitude);
+    fix={x:g.x,y:g.y,lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,time:new Date().toISOString()};
+    diag(''); showFix();
+  },function(err){
+    var m={1:'You refused the location, or Chrome blocks it for this site. Open Chrome settings, Site settings, Location, and allow it.',
+           2:'The phone cannot get a position. Switch on Location in the phone settings, set it to High accuracy, and go outside.',
+           3:'No satellite lock after 20 seconds. Stand in the open, away from walls and trees, and try again.'};
+    $('#f_acc').className='acc bad';
+    $('#f_acc').textContent=err&&err.code===1?'permission refused':err&&err.code===3?'timed out':'no position';
+    diag('<b style="color:var(--live)">'+(m[err&&err.code]||'GPS unavailable.')+'</b>');
+    $('#btn_gps').textContent='Start GPS'; watchId=null; $('#manualbox').style.display='block';
+  },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+};
+$('#btn_manual').onclick=function(){var b=$('#manualbox');b.style.display=b.style.display==='none'?'block':'none';};
+['m_x','m_y'].forEach(function(id){$('#'+id).oninput=function(){
+  var x=parseFloat($('#m_x').value), y=parseFloat($('#m_y').value);
+  if(isFinite(x)&&isFinite(y)){
+    var ll=toLatLon(x,y);
+    fix={x:x,y:y,lat:ll.lat,lon:ll.lon,acc:null,manual:true,time:new Date().toISOString()};
+    $('#m_lat').value=ll.lat.toFixed(6); $('#m_lon').value=ll.lon.toFixed(6); showFix();
+  }
+};});
+['m_lat','m_lon'].forEach(function(id){$('#'+id).oninput=function(){
+  var la=parseFloat($('#m_lat').value), lo=parseFloat($('#m_lon').value);
+  if(isFinite(la)&&isFinite(lo)){
+    var g=toGrid(la,lo);
+    fix={x:g.x,y:g.y,lat:la,lon:lo,acc:null,manual:true,time:new Date().toISOString()};
+    $('#m_x').value=g.x.toFixed(2); $('#m_y').value=g.y.toFixed(2); showFix();
+  }
+};});
+function showFix(){
+  if(!fix) return;
+  $('#f_x').textContent=fix.x.toFixed(2); $('#f_y').textContent=fix.y.toFixed(2);
+  $('#f_ll').textContent=fix.lat.toFixed(6)+', '+fix.lon.toFixed(6);
+  var a=$('#f_acc');
+  if(fix.manual){a.className='acc ok';a.textContent='typed in';}
+  else{a.textContent='\u00B1 '+fix.acc.toFixed(1)+' m';a.className='acc '+(fix.acc<=5?'good':fix.acc<=15?'ok':'bad');}
+  recalc(); drawMap();
+}
+
+/* ================== form ================== */
+$('#repeatchk').onchange=function(){ repeatOn=this.checked; renderForm(); };
+function carryHint(){
+  var h=$('#carryhint'); if(!h) return;
+  if(!repeatOn||editingId){ h.innerHTML=''; return; }
+  var lv=lastVals[active]||{}, parts=[];
+  (CARRY[active]||[]).forEach(function(k){ if(lv[k]) parts.push(k+' = '+lv[k]); });
+  h.innerHTML = parts.length ? 'Carried over: <b>'+parts.join('</b>, <b>')+'</b>. Change any that differ here.' : '';
+}
+function walked(){
+  var ch=records.filter(function(r){return r.type==='pole';});
+  var d=0; for(var i=1;i<ch.length;i++) d+=dist(ch[i-1],ch[i]);
+  return d;
+}
+function progress(){
+  var el=$('#progress'); if(!el) return;
+  var np=poles().length, nc=custs().length, ns=spans().length, km=walked()/1000;
+  el.textContent = np+' poles \u00B7 '+nc+' customers \u00B7 '+km.toFixed(2)+' km walked';
+}
+function drawMap(){
+  var svg=$('#minimap'); if(!svg) return;
+  var pts=records.map(function(r){return {x:r.x,y:r.y,t:r.type};});
+  if(fix) pts.push({x:fix.x,y:fix.y,t:'me'});
+  if(!pts.length){ svg.innerHTML='<text x="160" y="112" text-anchor="middle" fill="#9AA7AE" font-size="12" font-family="sans-serif">No points yet</text>'; $('#maplbl').textContent=''; return; }
+  var xs=pts.map(function(p){return p.x;}), ys=pts.map(function(p){return p.y;});
+  var minX=Math.min.apply(0,xs),maxX=Math.max.apply(0,xs),minY=Math.min.apply(0,ys),maxY=Math.max.apply(0,ys);
+  var spanx=maxX-minX||1, spany=maxY-minY||1, pad=18;
+  var sc=Math.min((320-2*pad)/spanx,(220-2*pad)/spany);
+  var ox=(320-spanx*sc)/2, oy=(220-spany*sc)/2;
+  function px(x){return ox+(x-minX)*sc;}
+  function py(y){return 220-(oy+(y-minY)*sc);}  // flip Y so north is up
+  var col={pole:'#5D6B75',cust:'#12795B',trf:'#D93A2B',me:'#FFC400'};
+  var out='';
+  // line joining the pole chain in capture order
+  var chain=records.filter(function(r){return r.type==='pole';});
+  if(chain.length>1){
+    var d=chain.map(function(r,i){return (i?'L':'M')+px(r.x).toFixed(1)+' '+py(r.y).toFixed(1);}).join(' ');
+    out+='<path d="'+d+'" fill="none" stroke="#2E5FA3" stroke-width="1.4" opacity="0.6"/>';
+  }
+  // service drops: faint line from each customer to its supply pole
+  records.filter(function(r){return r.type==='cust';}).forEach(function(c){
+    var pl=poleByNo(c.props['POLES']); if(!pl) return;
+    out+='<line x1="'+px(c.x).toFixed(1)+'" y1="'+py(c.y).toFixed(1)+'" x2="'+px(pl.x).toFixed(1)+'" y2="'+py(pl.y).toFixed(1)+'" stroke="#12795B" stroke-width="0.8" opacity="0.5"/>';
+  });
+  pts.forEach(function(p){
+    var r=p.t==='me'?5:3.2;
+    out+='<circle cx="'+px(p.x).toFixed(1)+'" cy="'+py(p.y).toFixed(1)+'" r="'+r+'" fill="'+col[p.t]+'"'
+      +(p.t==='me'?' stroke="#12171B" stroke-width="1.5"':'')+'/>';
+  });
+  // scale bar: pick a round distance close to 1/4 of the width
+  var wm=spanx, target=wm/4, step=Math.pow(10,Math.floor(Math.log10(target)));
+  var nice=[1,2,5,10].map(function(k){return k*step;}).filter(function(v){return v<=wm;}).pop()||step;
+  var barpx=nice*sc;
+  out+='<line x1="14" y1="206" x2="'+(14+barpx).toFixed(1)+'" y2="206" stroke="#12171B" stroke-width="2"/>'
+     +'<text x="14" y="200" fill="#5D6B75" font-size="10" font-family="sans-serif">'+(nice>=1000?(nice/1000)+' km':nice+' m')+'</text>';
+  svg.innerHTML=out;
+  $('#maplbl').textContent='\u00B7 '+records.length+' point'+(records.length===1?'':'s')
+    +(fix?', spread '+Math.round(Math.max(spanx,spany))+' m':'');
+}
+function renderChips(){
+  $('#chips').innerHTML=Object.keys(SCHEMA).map(function(k){var s=SCHEMA[k];
+    return '<button class="chip" style="--c:'+s.color+'" data-k="'+k+'" aria-pressed="'+(k===active)+'">'+s.label+'</button>';}).join('');
+  Array.prototype.forEach.call($('#chips').querySelectorAll('.chip'),function(c){
+    c.onclick=function(){active=c.dataset.k;editingId=null;photoData=null;renderChips();renderForm();};});
+}
+function nextId(type){
+  var n=ofType(type).length+1, pre=agent.code?agent.code.slice(-2):'';
+  if(type==='pole') return 'P'+pre+String(n).padStart(3,'0');
+  if(type==='cust') return 'HH'+pre+' '+String(n).padStart(3,'0');
+  if(type==='span') return 'S'+pre+String(n).padStart(3,'0');
+  return ctx.trf||'TRF';
+}
+function key(k){return 'x_'+k.replace(/[^A-Za-z0-9]/g,'_');}
+function fld(k){return document.getElementById(key(k));}
+function gv(k){var e=fld(k);return e?e.value.trim():'';}
+function sv(k,v){var e=fld(k);if(e)e.value=v;}
+function fieldHtml(f,rec,s){
+  var val=rec?(rec.props[f.k]==null?'':rec.props[f.k]):(f.ctx?(ctx[f.ctx]||''):'');
+  if(!rec&&f.k===s.id&&!val) val=nextId(active);
+  if(!rec&&f.def==='lastpole'&&!val){var lp=poles()[poles().length-1]; val=lp?lp.props['Pole_Numbe']:'';}
+  if(!rec&&repeatOn&&!val&&lastVals[active]&&lastVals[active][f.k]!=null&&(CARRY[active]||[]).indexOf(f.k)>=0) val=lastVals[active][f.k];
+  var id=key(f.k);
+  var lab='<label for="'+id+'">'+esc(f.k)+(f.hint?' <em>'+esc(f.hint)+'</em>':'')+'</label>';
+  if(f.t==='photo') return '<div class="field">'+lab+'<input type="file" id="'+id+'" accept="image/*" capture="environment">'
+    +'<div id="preview">'+(photoData?'<img src="'+photoData+'" style="max-width:140px;margin-top:8px;border:1px solid var(--rule)">':'')+'</div></div>';
+  if(f.t==='pole') return '<div class="field'+(f.req?' req':'')+'">'+lab+'<select id="'+id+'"><option value=""></option>'
+    +poles().map(function(p){var n=p.props['Pole_Numbe'];return '<option '+(n===val?'selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div>';
+  if(f.t==='calc') return '<div class="field">'+lab+'<input id="'+id+'" readonly value="'+esc(val)+'"></div>';
+  if(f.t==='sel') return '<div class="field'+(f.req?' req':'')+'">'+lab+'<select id="'+id+'"><option value=""></option>'
+    +f.o.map(function(o){return '<option '+(o===val?'selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></div>';
+  return '<div class="field'+(f.req?' req':'')+'">'+lab+'<input id="'+id+'" '+(f.t==='num'?'inputmode="decimal"':'')+' value="'+esc(val)+'"></div>';
+}
+var UN_LAYER={pole:'Structure Junction',cust:'Electric Junction',span:'Electric Line',trf:'Electric Device'};
+function renderForm(rec){
+  var s=SCHEMA[active];
+  $('#formhead').textContent=s.label+' \u2014 '+s.sheet;
+  $('#unlayer').textContent='\u00B7 '+UN_LAYER[active];
+  if(!rec) photoData=null;
+  $('#form').innerHTML=s.fields.filter(function(f){return !f.un;}).map(function(f){return fieldHtml(f,rec,s);}).join('');
+  $('#unform').innerHTML=s.fields.filter(function(f){return f.un;}).map(function(f){return fieldHtml(f,rec,s);}).join('');
+  var pf=fld('Photo'); if(pf) pf.onchange=function(e){compress(e.target.files[0]);};
+  s.fields.forEach(function(f){var el=fld(f.k); if(el&&f.t!=='photo') el.oninput=el.onchange=recalc;});
+  $('#btn_save').textContent=editingId?'Update point':'Save point';
+  carryHint();
+  recalc();
+  drawMap();
+  progress();
+}
+function compress(file){
+  if(!file) return;
+  var img=new Image(), rd=new FileReader();
+  rd.onload=function(){img.onload=function(){
+    var m=520, sc=Math.min(1,m/Math.max(img.width,img.height));
+    var c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    photoData=c.toDataURL('image/jpeg',0.5);
+    $('#preview').innerHTML='<img src="'+photoData+'" style="max-width:140px;margin-top:8px;border:1px solid var(--rule)">';
+  };img.src=rd.result;};
+  rd.readAsDataURL(file);
+}
+
+/* ================== live checks on the form ================== */
+function svEmpty(k,v){var e=fld(k); if(e&&!e.value&&v) e.value=v;}
+function unFill(){
+  var trfName=ctx.trf||'';
+  sv('Supported subnetwork name',trfName);
+  if(active==='trf'){ sv('Subnetwork controller name',trfName); svEmpty('Is subnetwork controller','Yes'); svEmpty('Asset group','Distribution Transformer'); }
+  if(active==='pole'){
+    sv('Height',(gv('Height_m')||'').replace('m',''));
+    sv('Mechanical Strength (dAN)',DAN[gv('Wooden_Pol')]||'');
+    var pn=gv('Pole_Numbe');
+    sv('Service Pole', pn&&custs().some(function(c){return c.props['POLES']===pn;})?'Yes':'No');
+    var st=gv('Structure')||'';
+    if(/Wooden/i.test(st)) svEmpty('Asset type','Wooden');
+    else if(/Concrete/i.test(st)) svEmpty('Asset type','Concrete');
+    else if(/Steel/i.test(st)) svEmpty('Asset type','Steel');
+    svEmpty('Pole Structure', /^HP/i.test(st)?'H-Pole':(st?'Single':''));
+    svEmpty('Asset group','LV Pole');
+  }
+  if(active==='span'){
+    var c=gv('Conductor')||'';
+    var m=c.match(/^(\d)x(\d+)/);
+    sv('Conductor size(mm2)', m?m[2]:'');
+    sv('Phases', m?(m[1]==='3'?'Three phase':'Single phase'):'');
+    sv('Rated Current (A)', RATED[c]||'');
+    svEmpty('Voltage Level (kV)','0.4');
+    svEmpty('Conductor Type','ABC');
+    svEmpty('Conductor material','Aluminium');
+    svEmpty('Conductor Insulation','XLPE');
+    svEmpty('Asset group','Low Voltage Overhead Conductor');
+  }
+}
+function recalc(){
+  var info=[];
+  unFill();
+  if(active==='cust'){
+    var typed=num(gv('Horizontal distance of cable from pole to house')), allow=num(ctx.drop); if(allow===null) allow=6;
+    var p=poleByNo(gv('POLES'));
+    var gpsD=(p&&fix)?dist(p,fix):null;
+    var h=typed, src='';
+    if(typed!==null){ src='tape'; }
+    else if(gpsD!==null){ h=gpsD; src='GPS from '+p.props['Pole_Numbe']; sv('Horizontal distance of cable from pole to house',gpsD.toFixed(2)); }
+    sv('Distance source', src);
+    if(h!==null){ sv('REAL LENGTH OF SERVICE CABLE',(h+allow).toFixed(2)); }
+    if(gpsD!==null) info.push('Distance '+p.props['Pole_Numbe']+' \u2192 house: <b>'+gpsD.toFixed(1)+' m</b> by GPS. Real cable length <b>'+(gpsD+allow).toFixed(1)+' m</b> with the '+allow+' m drop.');
+    else if(typed!==null) info.push('Tape distance <b>'+typed.toFixed(1)+' m</b>. Real cable length <b>'+(typed+allow).toFixed(1)+' m</b>.');
+    else info.push('Stand at the customer meter and start the GPS. The cable length fills in by itself.');
+  }
+  if(active==='pole'){
+    var a=poleByNo(gv('From_Pole'));
+    if(a&&fix){ var dd=dist(a,fix); sv('Span_Length_m',dd.toFixed(2));
+      info.push('Span from '+a.props['Pole_Numbe']+': <b>'+dd.toFixed(1)+' m</b>.'); }
+    else { sv('Span_Length_m',''); if(gv('From_Pole')&&!a) info.push('From_Pole not found among your poles yet.'); }
+  }
+  var el=$('#liveflags');
+  if(el) el.innerHTML = info.length ? '<div class="flag warnlvl" style="border-left-color:var(--earth)">'+info.join('<br>')+'</div>' : '';
+}
+
+/* ================== save ================== */
+$('#btn_save').onclick=function(){
+  var s=SCHEMA[active];
+  if(!fix){toast('No position yet, start the GPS');return;}
+  var props={};
+  for(var i=0;i<s.fields.length;i++){
+    var f=s.fields[i]; if(f.t==='photo') continue;
+    var el=fld(f.k), val=el?el.value.trim():'';
+    if(f.req&&!val){toast(f.k+' is required'); if(el) el.focus(); return;}
+    props[f.k]=val;
+  }
+  ['District','Sector','Cell','Village'].forEach(function(k){
+    if(!props[k]) props[k]=ctx[k.toLowerCase()]||'';
+  });
+  var alw=num(ctx.drop); if(alw===null) alw=6;
+  if(active==='cust'){
+    var pp=poleByNo(props['POLES']);
+    var typed=num(props['Horizontal distance of cable from pole to house']);
+    var gd=(pp&&fix)?dist(pp,fix):null;
+    if(typed!==null){
+      props['Distance source']='tape';
+      props['REAL LENGTH OF SERVICE CABLE']=(typed+alw).toFixed(2);
+    } else if(gd!==null){
+      props['Horizontal distance of cable from pole to house']=gd.toFixed(2);
+      props['Distance source']='GPS';
+      props['REAL LENGTH OF SERVICE CABLE']=(gd+alw).toFixed(2);
+    }
+    // never leave the two lengths blank
+    if(!props['Horizontal distance of cable from pole to house']) props['Horizontal distance of cable from pole to house']='';
+    if(!props['REAL LENGTH OF SERVICE CABLE']) props['REAL LENGTH OF SERVICE CABLE']='';
+  }
+  if(active==='pole'){
+    var ap=poleByNo(props['From_Pole']);
+    if(ap&&fix){ props['Span_Length_m']=dist(ap,fix).toFixed(2); }
+    else if(!props['Span_Length_m']){ props['Span_Length_m']='0'; }
+  }
+  (CARRY[active]||[]).forEach(function(k){ if(props[k]!==undefined&&props[k]!=='') lastVals[active][k]=props[k]; });
+  if(editingId){
+    var r=records.filter(function(x){return x.id===editingId;})[0];
+    r.props=props; if(photoData) r.photo=photoData; editingId=null; toast('Point updated');
+  } else {
+    records.push({id:agent.code+'-'+Date.now()+Math.random().toString(36).slice(2,5), type:active, props:props,
+      x:fix.x, y:fix.y, lat:fix.lat, lon:fix.lon, acc:fix.acc, manual:!!fix.manual,
+      time:fix.time, agent:agent.code, agentName:agent.name, photo:photoData});
+    toast('\u2713 '+s.label+' saved on this phone, '+ofType(active).length+' so far');
+  }
+  persist().then(function(){ if(!lastSaveOk) toast('\u26A0 Not saved to disk. Open Send and export now.'); });
+  photoData=null; renderForm(); badges(); drawMap();
+  var kmEl=$('#n_km'); if(kmEl) kmEl.textContent=(walkedKm()/1000).toFixed(1);
+};
+
+/* ================== list ================== */
+$('#r_filter').innerHTML='<option value="">All sheets</option>'+Object.keys(SCHEMA).map(function(k){
+  return '<option value="'+k+'">'+SCHEMA[k].label+'</option>';}).join('');
+$('#r_filter').onchange=renderRecords; $('#r_search').oninput=renderRecords;
+function renderRecords(){
+  var ft=$('#r_filter').value, q=$('#r_search').value.toLowerCase();
+  var list=records.filter(function(r){return (!ft||r.type===ft)&&(!q||JSON.stringify(r.props).toLowerCase().indexOf(q)>=0);}).slice().reverse();
+  if(!list.length){$('#reclist').innerHTML='<div class="card note">Nothing yet.</div>';return;}
+  $('#reclist').innerHTML=list.map(function(r){
+    var s=SCHEMA[r.type], sub='';
+    if(r.type==='cust') sub=[r.props['FIRST NAME'],r.props['Second Name']].filter(Boolean).join(' ')+' \u00B7 '+(r.props['POLES']||'');
+    else if(r.type==='span') sub=r.props.From_Pole+' \u2192 '+r.props.To_Pole+' \u00B7 '+(r.props.Length_m||'?')+' m';
+    else sub=r.props.Assembly||r.props.Capacity_kVA||'';
+    return '<div class="rec" style="--c:'+s.color+'"><div class="tag">'+s.label+'</div>'
+      +'<div class="id">'+esc(r.props[s.id]||'(no number)')+'</div>'
+      +'<div class="note" style="margin-top:2px">'+esc(sub)+'</div>'
+      +'<div class="meta">'+locDate(r.time)+' '+locTime(r.time)+' \u00B7 X '+r.x.toFixed(1)+' \u00B7 Y '+r.y.toFixed(1)+' \u00B7 '+(r.manual?'typed':'\u00B1'+(r.acc||0).toFixed(1)+'m')+'</div>'
+      +(r.photo?'<img src="'+r.photo+'" style="max-width:150px;margin-top:8px;border:1px solid var(--rule)">':'')
+      +'<div class="tools"><button data-ed="'+r.id+'">Edit</button><button data-del="'+r.id+'">Delete</button></div></div>';
+  }).join('');
+  Array.prototype.forEach.call($('#reclist').querySelectorAll('[data-ed]'),function(b){b.onclick=function(){
+    var r=records.filter(function(x){return x.id===b.dataset.ed;})[0];
+    active=r.type; editingId=r.id; photoData=r.photo||null;
+    fix={x:r.x,y:r.y,lat:r.lat,lon:r.lon,acc:r.acc,manual:r.manual,time:r.time};
+    renderChips(); renderForm(r); showFix();
+    document.querySelector('nav button[data-tab="capture"]').click();
+  };});
+  Array.prototype.forEach.call($('#reclist').querySelectorAll('[data-del]'),function(b){b.onclick=function(){
+    if(!confirm('Delete this point permanently?')) return;
+    records=records.filter(function(x){return x.id!==b.dataset.del;}); persist(); renderRecords(); badges(); toast('Point deleted');
+  };});
+}
+
+/* ================== whole dataset checks ================== */
+function walkedKm(){
+  // total distance walked along the pole chain, in metres
+  var ch=records.filter(function(r){return r.type==='pole';})
+    .slice().sort(function(a,b){return (a.time||'').localeCompare(b.time||'');});
+  var d=0; for(var i=1;i<ch.length;i++) d+=dist(ch[i-1],ch[i]);
+  return d;
+}
+function lineLength(){
+  var t=0; spans().forEach(function(sp){ t+=sp.Length_m; }); return t;
+}
+function serviceLength(){
+  var t=0; custs().forEach(function(c){ var v=num(c.props['REAL LENGTH OF SERVICE CABLE']); if(v!==null) t+=v; }); return t;
+}
+function renderDistance(){
+  var walk=walkedKm(), line=lineLength(), svc=serviceLength();
+  function box(v,l,c){ return '<div style="flex:1;min-width:120px;background:var(--ink);color:#fff;border-radius:3px;padding:14px;margin:4px">'
+    +'<div style="font-family:var(--mono);font-size:24px;font-weight:700;color:'+(c||'#fff')+'">'+v+'</div>'
+    +'<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8DA0AA;margin-top:6px;font-weight:700">'+l+'</div></div>'; }
+  $('#distkpi').innerHTML='<div style="display:flex;flex-wrap:wrap;margin:-4px">'
+    +box((walk/1000).toFixed(2)+' km',(walk/1000).toFixed(2)>1?'walked along the line':'walked along the line','var(--signal)')
+    +box(poles().length,'poles')
+    +box((line/1000).toFixed(2)+' km','LV line total')
+    +box((svc/1000).toFixed(2)+' km','service cable total')
+    +box(custs().length,'customers')
+    +'</div>';
+  var cond={}; spans().forEach(function(sp){var k=sp.Conductor||'not set'; cond[k]=(cond[k]||0)+sp.Length_m;});
+  var ck=Object.keys(cond).sort();
+  $('#distcond').innerHTML = ck.length
+    ? '<table><tr><th>Conductor</th><th class="n">Length m</th><th class="n">Spans</th></tr>'
+      +ck.map(function(k){var n=spans().filter(function(s){return (s.Conductor||'not set')===k;}).length;
+        return '<tr><td>'+esc(k)+'</td><td class="n">'+cond[k].toFixed(1)+'</td><td class="n">'+n+'</td></tr>';}).join('')
+      +'<tr class="tot"><td>Total</td><td class="n">'+lineLength().toFixed(1)+'</td><td class="n">'+spans().length+'</td></tr></table>'
+    : '<p class="note" style="margin:0">No spans yet. Set From_Pole on each pole as you walk.</p>';
+  var svcSize={}; custs().forEach(function(c){var k=c.props['Service_Cable']||'not set'; svcSize[k]=(svcSize[k]||0)+(num(c.props['REAL LENGTH OF SERVICE CABLE'])||0);});
+  var sk=Object.keys(svcSize).sort();
+  $('#distsvc').innerHTML = sk.length
+    ? '<table><tr><th>Cable</th><th class="n">Length m</th><th class="n">Customers</th></tr>'
+      +sk.map(function(k){var n=custs().filter(function(c){return (c.props['Service_Cable']||'not set')===k;}).length;
+        return '<tr><td>'+esc(k)+'</td><td class="n">'+svcSize[k].toFixed(1)+'</td><td class="n">'+n+'</td></tr>';}).join('')
+      +'<tr class="tot"><td>Total</td><td class="n">'+serviceLength().toFixed(1)+'</td><td class="n">'+custs().length+'</td></tr></table>'
+    : '<p class="note" style="margin:0">No customers yet.</p>';
+}
+
+/* ================== send ================== */
+var HEADERS={
+  pole:['TRF_Name','Structure','Height_m','Pole_Numbe','X','Y','Wooden_Pol','STAY_ASSEM','Flaying_st','Earthing','Assembly','From_Pole','Conductor','Span_Length_m','District','Sector','Cell','Village','Agent','Date','Time'],
+  cust:['POLES','X','Y','HSE No.','Horizontal distance of cable from pole to house','REAL LENGTH OF SERVICE CABLE','FIRST NAME','Second Name','TYPE OF CUSTOMMER','X_house','Y_house','READYBOARD','Meter_number','ID','UPI','Phone_number','Meter Type','Service_Cable','Distance source','District','Sector','Cell','Village','Agent','Date','Time'],
+  span:['Span_ID','From_Pole','To_Pole','Conductor','Length_m','From_X','From_Y','To_X','To_Y','District','Sector','Cell','Village','Agent','Date','Time'],
+  trf:['TRF_Name','MV_Feeder','Pole_Number','Capacity_kVA','Phases','Support','Serial_No','Primary_kV','LV_CB_Amp','MV_Fuse_A','MV_Earth_Ohm','LV_Earth_Ohm','Manufacturer','Year','X','Y','Notes','District','Sector','Cell','Village','Agent','Date','Time']
+};
+function rowFor(type,r){
+  var p=r.props, d=locDate(r.time), h=locTime(r.time);
+  var LOC=['District','Sector','Cell','Village'].map(function(k){return p[k];});
+  if(type==='cust'){
+    var pole=poleByNo(p['POLES']);
+    return [p['POLES'], pole?pole.x.toFixed(8):'', pole?pole.y.toFixed(8):'', p['HSE No.'],
+      p['Horizontal distance of cable from pole to house'], p['REAL LENGTH OF SERVICE CABLE'],
+      p['FIRST NAME'], p['Second Name'], p['TYPE OF CUSTOMMER'], r.x.toFixed(8), r.y.toFixed(8),
+      p['READYBOARD'], p['Meter_number'], p['ID'], p['UPI'], p['Phone_number'], p['Meter Type'], p['Service_Cable'], p['Distance source']]
+      .concat(LOC).concat([r.agent, d, h]);
+  }
+  if(type==='pole') return ['TRF_Name','Structure','Height_m','Pole_Numbe'].map(function(k){return p[k];})
+    .concat([r.x.toFixed(8),r.y.toFixed(8)])
+    .concat(['Wooden_Pol','STAY_ASSEM','Flaying_st','Earthing','Assembly','From_Pole','Conductor','Span_Length_m'].map(function(k){return p[k];}))
+    .concat(LOC).concat([r.agent,d,h]);
+  return ['TRF_Name','MV_Feeder','Pole_Number','Capacity_kVA','Phases','Support','Serial_No','Primary_kV','LV_CB_Amp','MV_Fuse_A','MV_Earth_Ohm','LV_Earth_Ohm','Manufacturer','Year'].map(function(k){return p[k];})
+    .concat([r.x.toFixed(8),r.y.toFixed(8),p['Notes']]).concat(LOC).concat([r.agent,d,h]);
+}
+function nOf(k){return k==='span'?spans().length:ofType(k).length;}
+function renderSend(){
+  $('#counts').innerHTML=Object.keys(SCHEMA).map(function(k){
+    return '<div class="cnt"><span>'+SCHEMA[k].label+'</span><b>'+ofType(k).length+'</b></div>';}).join('')
+    +'<div class="cnt"><span>LV Span <span class="note">derived</span></span><b>'+spans().length+'</b></div>'
+    +'<div class="cnt" style="border:0"><span><b>Total</b></span><b>'+records.length+'</b></div>';
+  var html=Object.keys(SCHEMA).concat(['span']).map(function(k){var n=nOf(k);
+    var sheet=k==='span'?'LV Lines':SCHEMA[k].sheet;
+    return n?'<button class="act ghost" data-csv="'+k+'" style="margin-bottom:8px">CSV '+sheet+' ('+n+')</button>':'';}).join('');
+  $('#csvbtns').innerHTML=html||'<p class="note">Nothing to export.</p>';
+  Array.prototype.forEach.call($('#csvbtns').querySelectorAll('[data-csv]'),function(b){b.onclick=function(){csv(b.dataset.csv);};});
+  var uh=Object.keys(SCHEMA).concat(['span']).map(function(k){var n=nOf(k);
+    return n?'<button class="act ghost" data-un="'+k+'" style="margin-bottom:8px">'+UN_LAYER[k]+' ('+n+')</button>':'';}).join('');
+  $('#unbtns').innerHTML=uh||'<p class="note">Nothing to export.</p>';
+  Array.prototype.forEach.call($('#unbtns').querySelectorAll('[data-un]'),function(b){b.onclick=function(){unCsv(b.dataset.un);};});
+  $('#lastsend').textContent=lastSend?('Last send file created '+lastSend):'';
+}
+function dl(name,text,mime){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:mime})); a.download=name; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function stamp(){return new Date().toISOString().slice(0,10).replace(/-/g,'');}
+function spanRows(){
+  return spans().map(function(sp){
+    var a=poleByNo(sp.From_Pole), b=sp.pole, p=b.props;
+    return [sp.Span_ID,sp.From_Pole,sp.To_Pole,sp.Conductor,sp.Length_m.toFixed(3),
+      a.x.toFixed(8),a.y.toFixed(8),b.x.toFixed(8),b.y.toFixed(8),
+      p['District'],p['Sector'],p['Cell'],p['Village'],b.agent,locDate(b.time),locTime(b.time)];
+  });
+}
+function csv(type){
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  var rows=(type==='span'?spanRows():ofType(type).map(function(r){return rowFor(type,r);})).map(function(a){return a.map(q).join(',');});
+  // 'sep=,' on the first line tells Excel to split on commas whatever the locale.
+  var body='sep=,\n'+HEADERS[type].map(q).join(',')+'\n'+rows.join('\n');
+  dl(agent.code+'_'+SCHEMA[type].sheet.replace(/ /g,'')+'_'+stamp()+'.csv', body,'text/csv');
+  toast(SCHEMA[type].sheet+' exported');
+}
+var UN_LINE=['Asset group','Asset type','Voltage Level (kV)','Conductor size(mm2)','Conductor Type','Phases',
+  'Rated Current (A)','Conductor Insulation','Conductor material','Is connected','Lifecycle Status',
+  'Construction Status','Supported subnetwork name'];
+function unLineRows(){
+  return spans().map(function(sp){
+    var b=sp.pole, p=b.props, m=(sp.Conductor||'').match(/^(\d)x(\d+)/);
+    return ['Electric Line','Low Voltage Overhead Conductor','',
+      '0.4', m?m[2]:'', 'ABC', m?(m[1]==='3'?'Three phase':'Single phase'):'',
+      RATED[sp.Conductor]||'', 'XLPE', 'Aluminium', 'Yes', '', '', p['TRF_Name']||'',
+      p['District'],p['Sector'],p['Cell'],p['Village'],
+      b.x.toFixed(8),b.y.toFixed(8),b.lat.toFixed(8),b.lon.toFixed(8),b.agent,locDate(b.time),locTime(b.time)];
+  });
+}
+function unCsv(type){
+  function q0(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  if(type==='span'){
+    var cols0=['Layer'].concat(UN_LINE).concat(['District','Sector','Cell','Village','X','Y','Latitude','Longitude','Agent','Date','Time']);
+    dl(agent.code+'_UN_ElectricLine_'+stamp()+'.csv',
+       cols0.map(q0).join(',')+'\n'+unLineRows().map(function(a){return a.map(q0).join(',');}).join('\n'),'text/csv');
+    toast('Electric Line exported'); return;
+  }
+  var s=SCHEMA[type], un=s.fields.filter(function(f){return f.un;});
+  var cols=['Layer'].concat(un.map(function(f){return f.k;}))
+    .concat(['District','Sector','Cell','Village','X','Y','Latitude','Longitude','Agent','Date','Time']);
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  var rows=ofType(type).map(function(r){
+    return [UN_LAYER[type]].concat(un.map(function(f){return r.props[f.k];}))
+      .concat(['District','Sector','Cell','Village'].map(function(k){return r.props[k];}))
+      .concat([r.x.toFixed(8),r.y.toFixed(8),r.lat.toFixed(8),r.lon.toFixed(8),r.agent,locDate(r.time),locTime(r.time)])
+      .map(q).join(',');
+  });
+  dl(agent.code+'_UN_'+UN_LAYER[type].replace(/ /g,'')+'_'+stamp()+'.csv', cols.map(q).join(',')+'\n'+rows.join('\n'),'text/csv');
+  toast(UN_LAYER[type]+' exported');
+}
+$('#ex_json').onclick=function(){
+  if(!records.length){toast('Nothing to send');return;}
+  var pack={app:'GridWalk', version:3, agent:agent, zone:ctx,
+    created:new Date().toISOString(), count:records.length, records:records};
+  dl(agent.code+'_'+(ctx.trf||'TRF')+'_'+stamp()+'.wkdc.json', JSON.stringify(pack), 'application/json');
+  lastSend=new Date().toLocaleString('en-GB'); persist(); renderSend();
+  toast('File created, share it with the supervisor');
+};
+$('#ex_clear').onclick=function(){
+  if(!confirm('Erase all your points? Create the send file first.')) return;
+  if(!confirm('Confirm a second time. This cannot be undone.')) return;
+  records=[]; persist(); renderSend(); renderRecords(); badges(); toast('Data erased');
+};
+
+/* ================== guide ================== */
+function renderRef(){
+  var secure = window.isSecureContext;
+  $('#refbody').innerHTML=
+  '<div class="card"><h2 style="margin-top:0">How to work in the field</h2><ol class="note" style="padding-left:18px;margin:0">'
+  +'<li>Fill the transformer zone once, at the top of Capture.</li>'
+  +'<li>Start the GPS. Wait for the accuracy to settle to a green figure.</li>'
+  +'<li>Record each pole in order. Pick From_Pole (it proposes the last one) so the span length fills in by itself.</li>'
+  +'<li>For a customer, stand at the meter and leave the distance blank. The cable length is computed from GPS.</li>'
+  +'<li>Check the Distances tab to see your kilometres. Then Send to create your file.</li></ol></div>'
+  +'<div class="card"><h2 style="margin-top:0">What fills in by itself</h2><ul class="note" style="padding-left:18px;margin:0">'
+  +'<li>Span length, from one pole to the next.</li>'
+  +'<li>Service cable real length = distance pole to house + drop allowance.</li>'
+  +'<li>X and Y in the REG grid, from GPS.</li>'
+  +'<li>District, Sector, Cell, Village, from the zone.</li>'
+  +'<li>Date and time of collection.</li></ul>'
+  +'<p class="note">These columns are never left empty in the export.</p></div>'
+  +'<div class="card"><h2 style="margin-top:0">Works offline</h2>'
+  +'<p class="note" style="margin:0">Once opened with network, the app runs with no internet. Records are saved on the phone. '
+  +'Only creating the send file and updating the app need a connection.</p></div>'
+  +'<div class="card"><h2 style="margin-top:0">This phone</h2>'
+  +'<p class="note" style="margin:0">App build <b>'+BUILD+'</b><br>Surveyor '+esc(agent.code||'not set')+', '+esc(agent.name||'')
+  +'<br>Address '+esc(location.origin+location.pathname)
+  +'<br><b style="color:'+(secure?'var(--earth)':'var(--live)')+'">Secure page (GPS + saving): '+(secure?'yes':'NO - host on https')+'</b></p></div>';
+}
+
+/* ================== start ================== */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+idbOpen().then(function(db){ idb=db; return restore(); }).then(function(){
+  Object.keys(ctx).forEach(function(k){var el=$('#c_'+k); if(el) el.value=ctx[k]||'';});
+  if(agent.code) closeGate();
+  renderChips(); renderForm(); badges(); gpsReady(); saveBadge();
+});
+</script>
+</body>
+</html>
